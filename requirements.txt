@@ -1,4 +1,5 @@
 flask==3.0.3
 gunicorn==22.0.0
 delta-rest-client==1.0.14
+requests==2.32.3
 python-dotenv==1.0.1
