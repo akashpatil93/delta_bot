@@ -1,14 +1,19 @@
 import logging
 import os
+import sys
 
 from flask import Flask, request, jsonify
 
 from config import WEBHOOK_SECRET
 from main import handle_signal
 
+# Force logs to stdout, unbuffered per-record, so they show up in Render's
+# log stream regardless of how many gunicorn workers are running.
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    stream=sys.stdout,
+    force=True,
 )
 logger = logging.getLogger(__name__)
 
