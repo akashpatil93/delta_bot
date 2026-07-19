@@ -22,24 +22,35 @@ def health():
     return jsonify({"status": "ok"})
 
 
+def _check_secret(provided: str) -> bool:
+    """Constant-ish check; if no secret is configured, allow (with a warning
+    already logged at startup in config.py)."""
+    if not WEBHOOK_SECRET:
+        return True
+    return provided == WEBHOOK_SECRET
+
+
 @app.route('/webhook', methods=['POST'])
-def webhook():
-    # TradingView Pine v5 alert() sends plain text
+@app.route('/webhook/<secret>', methods=['POST'])
+def webhook(secret=None):
+    # ----------------- WEBHOOK AUTH -----------------
+    # The secret lives in the URL path, e.g.:
+    #   https://your-service.onrender.com/webhook/<WEBHOOK_SECRET>
+    # This is set once when you configure the TradingView alert's webhook
+    # URL, so it can't drift out of sync with the alert's Message text.
+    # A ?secret=... query param is also accepted as a fallback.
+    provided = secret or request.args.get("secret", "")
+    if not _check_secret(provided):
+        logger.warning("Rejected webhook call: missing/invalid secret in URL")
+        return jsonify({"status": "error", "message": "unauthorized"}), 401
+
+    # TradingView Pine v5 alert() sends plain text, e.g. "BUY" or "SELL"
     raw_signal = request.data.decode("utf-8").strip()
 
     logger.info("Alert received: %s", raw_signal)
 
     if not raw_signal:
         return jsonify({"status": "error", "message": "empty payload"}), 400
-
-    # ----------------- WEBHOOK AUTH -----------------
-    # If WEBHOOK_SECRET is configured, the alert message must contain it,
-    # e.g. TradingView alert message set to: "BUY mysecret123"
-    if WEBHOOK_SECRET:
-        if WEBHOOK_SECRET not in raw_signal:
-            logger.warning("Rejected webhook call: missing/invalid secret")
-            return jsonify({"status": "error", "message": "unauthorized"}), 401
-        raw_signal = raw_signal.replace(WEBHOOK_SECRET, "").strip()
 
     handle_signal(raw_signal)
 

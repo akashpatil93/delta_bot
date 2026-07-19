@@ -30,7 +30,7 @@ python server.py
 The app runs at `http://localhost:8080`. Test it with:
 
 ```bash
-curl -X POST http://localhost:8080/webhook -d "BUY change_me_to_a_long_random_string"
+curl -X POST http://localhost:8080/webhook/change_me_to_a_long_random_string -d "BUY"
 curl http://localhost:8080/health
 ```
 
@@ -52,11 +52,16 @@ curl http://localhost:8080/health
    - `WEBHOOK_SECRET` (a long random string - generate one with
      `python -c "import secrets; print(secrets.token_hex(16))"`)
 5. Deploy. Render gives you a URL like `https://your-service.onrender.com`.
-6. In TradingView, set your alert's webhook URL to
-   `https://your-service.onrender.com/webhook`, and set the alert message to
-   include the action plus your secret, e.g.:
-   - Buy alert message: `BUY <your WEBHOOK_SECRET>`
-   - Sell alert message: `SELL <your WEBHOOK_SECRET>`
+6. In TradingView, set your alert's webhook URL to include the secret in the
+   path:
+   `https://your-service.onrender.com/webhook/<your WEBHOOK_SECRET>`
+   and keep the alert Message field simple:
+   - Buy alert message: `BUY`
+   - Sell alert message: `SELL`
+
+   Putting the secret in the URL (rather than the message text) means it's
+   configured once per alert and can't be broken by later editing the
+   message field.
 
 Render's free tier spins down idle services, which can delay the first
 webhook after inactivity. For a live trading bot, use a paid instance type
